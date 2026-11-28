@@ -98,11 +98,14 @@ export function normalizePaymentWebhook(
     /* A refund made from the Stripe Dashboard never passes through Medusa, so
        the order keeps saying "paid". The newest entry in `refunds.data` is the
        refund this event is about; `amount_refunded` is cumulative and would
-       double-count when a payment is refunded in parts. */
+       double-count when a payment is refunded in parts. Stripe does not
+       promise a list order, so sort by creation time before choosing it. */
     if (type === "charge.refunded") {
       const refundList = metadataOf(object.refunds)
       const refunds = Array.isArray(refundList.data)
-        ? (refundList.data as Array<Record<string, unknown>>)
+        ? [...(refundList.data as Array<Record<string, unknown>>)].sort(
+            (a, b) => Number(b.created ?? 0) - Number(a.created ?? 0)
+          )
         : []
       const latest = refunds[0] ?? {}
       const refundedMinor =

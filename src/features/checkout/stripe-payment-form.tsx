@@ -142,6 +142,12 @@ function CheckoutPaymentForm({
     )
   }
 
+  /* Stripe requires the amount rendered in the merchant's UI to come from the
+     session object itself (so it stays in sync if Checkout changes the total);
+     `confirm` throws if the merchant never reads it. `total.total.amount`
+     already carries the currency formatting. */
+  const sessionTotal = checkoutState.checkout.total.total.amount
+
   return (
     <div className="space-y-5">
       <ExpressCheckoutElement
@@ -162,7 +168,7 @@ function CheckoutPaymentForm({
       </div>
 
       <p className="font-primary text-xs text-sand/45">
-        الدفع آمن ومشفّر عبر Stripe
+        الإجمالي: {sessionTotal} · الدفع آمن ومشفّر عبر Stripe
       </p>
 
       {error && (
@@ -183,7 +189,9 @@ function CheckoutPaymentForm({
         <button
           type="button"
           onClick={() => void confirmPayment()}
-          disabled={!paymentComplete || loading}
+          disabled={
+            !paymentComplete || !checkoutState.checkout.canConfirm || loading
+          }
           className="h-12 flex-1 rounded-[var(--store-radius-sm)] border border-gold bg-gold px-6 font-primary text-sm font-bold text-royal-navy transition-colors hover:bg-sand disabled:opacity-60"
         >
           {loading ? processingLabel : payLabel}

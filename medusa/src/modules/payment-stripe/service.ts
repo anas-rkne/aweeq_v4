@@ -185,6 +185,13 @@ class StripePaymentProviderService extends AbstractPaymentProvider<Options> {
     const form = new URLSearchParams()
     form.set("mode", "payment")
     form.set("locale", locale)
+
+    /* The shop sells cards (plus Link, which is a card-backed wallet). The
+       Dashboard is still the source of the dynamic method list, but this
+       filter guarantees a delayed or wallet-only method cannot appear even if
+       the Dashboard is misconfigured. */
+    form.set("allowed_payment_method_types[0]", "card")
+    form.set("allowed_payment_method_types[1]", "link")
     // Stripe no longer accepts `payment_method_types` when creating a Checkout
     // Session (dynamic payment methods): the session resolves its methods from
     // Dashboard -> Settings -> Payment methods. Card-only is therefore a
@@ -382,7 +389,11 @@ class StripePaymentProviderService extends AbstractPaymentProvider<Options> {
         ...input.data,
         ...session,
       },
-      status: session.payment_status === "paid" ? "captured" : "pending",
+      status:
+        session.payment_status === "paid" ||
+        session.payment_status === "no_payment_required"
+          ? "captured"
+          : "pending",
     }
   }
 
@@ -511,7 +522,11 @@ class StripePaymentProviderService extends AbstractPaymentProvider<Options> {
     )
 
     return {
-      status: session.payment_status === "paid" ? "captured" : "pending",
+      status:
+        session.payment_status === "paid" ||
+        session.payment_status === "no_payment_required"
+          ? "captured"
+          : "pending",
     }
   }
 

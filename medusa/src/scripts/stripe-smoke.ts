@@ -64,9 +64,9 @@ async function stripe<T>(
   return data
 }
 
-/* Card, and the wallets that ride on a card. Anything else means the merchant
+/* Card, and Link (a card-backed wallet). Anything else means the merchant
    enabled a payment method the shop does not support. */
-const CARD_FAMILY = new Set(["card", "link", "apple_pay", "google_pay"])
+const CARD_FAMILY = new Set(["card", "link"])
 
 export default async function stripeSmoke(_args: ExecArgs) {
   const key = String(process.env.STRIPE_SECRET_KEY ?? "").trim()
@@ -88,6 +88,8 @@ export default async function stripeSmoke(_args: ExecArgs) {
 
   form.set("mode", "payment")
   form.set("locale", "ar")
+  form.set("allowed_payment_method_types[0]", "card")
+  form.set("allowed_payment_method_types[1]", "link")
   form.set("line_items[0][price_data][currency]", "aed")
   form.set("line_items[0][price_data][unit_amount]", "19500")
   form.set("line_items[0][price_data][product_data][name]", "3WEEQ smoke test")

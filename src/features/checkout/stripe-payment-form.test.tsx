@@ -26,6 +26,13 @@ vi.mock("@stripe/react-stripe-js/checkout", () => ({
     checkout: {
       id: "cs_test_session",
       confirm: stripeMock.confirm,
+      canConfirm: true,
+      total: {
+        total: {
+          amount: "195.00 د.إ.",
+          minorUnitsAmount: 19500,
+        },
+      },
     },
   }),
 }))
