@@ -79,7 +79,11 @@ export function normalizePaymentWebhook(
     if (type === "checkout.session.completed") {
       return {
         provider: "stripe",
-        externalId: stringValue(object.id) ?? null,
+        /* The Stripe event id, not the session id: two different events for
+           the same session must not be collapsed into one. Retries of the same
+           event reuse the event id, which is the correct idempotency key. */
+        externalId:
+          stringValue(body.id) ?? stringValue(object.id) ?? null,
         eventType: type,
         action: "authorized",
         sessionId: stringValue(metadata.session_id),

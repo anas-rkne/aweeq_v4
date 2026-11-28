@@ -328,7 +328,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         )
 
   if (!verified) {
-    res.status(401).json({
+    /* Stripe's documentation uses 400 for a failed signature; any non-2xx is
+       retried, but 400 is the conventional answer and keeps the endpoint
+       distinguishable from a Medusa authentication failure. */
+    res.status(400).json({
       code: "invalid_signature",
       message: "Webhook signature verification failed",
     })
@@ -360,6 +363,16 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     const previous = record.event as
       | { id?: string; status?: string; attempts?: number }
       | undefined
+
+    /* Another delivery is still being processed. Answering 200 here would
+       tell Stripe the event was handled even if the first request then
+       crashes; a non-2xx makes Stripe retry, and the retry will see
+       `processed` or `failed` and act accordingly. */
+    if (previous?.status === "processing" || previous?.status === "received") {
+      res.status(409).json({ received: false, retry: true })
+      return
+    }
+
     const canRetry =
       previous?.id &&
       previous.status === "failed" &&

@@ -1170,10 +1170,13 @@ export class ThreeweeqRepository {
         provider: "stripe",
         event_type: "checkout.session.completed",
       })
-      /* A failed event is still a verified one: signature failures never reach
-         the table. Excluding it meant a webhook that errored five times
-         dropped a real payment out of recovery for good. */
-      .whereIn("status", ["processed", "failed"])
+      /* A processed or failed event is a verified one: signature failures
+         never reach the table. A `processing`/`received` row older than ten
+         minutes is a crashed request — excluding it meant a paid checkout
+         could disappear from recovery forever. */
+      .whereRaw(
+        "(status in ('processed', 'failed') or (status in ('processing', 'received') and received_at < now() - interval '10 minutes'))"
+      )
       .whereRaw("payload->'data'->'object'->>'payment_status' = 'paid'")
       .whereRaw(`${cartIdExpr} is not null`)
       .whereRaw("received_at < now() - (? || ' minutes')::interval", [
