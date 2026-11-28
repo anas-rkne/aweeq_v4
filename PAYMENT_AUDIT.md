@@ -41,6 +41,21 @@ The audit also found and fixed real issues:
 | F12 | **Low** | Apple Pay needs the domain registered in Stripe + the `.well-known` file. | **Manual operator step**; card works without it |
 | F13 | **Verify** | The recovery job is idle if `MEDUSA_PUBLISHABLE_KEY` is absent from `medusa/.env`. | **Must verify on server** |
 
+### Live client probe (VPN) — new evidence
+
+After the static audit, the browser was routed through a VPN and a **live Elements checkout** was created from the storefront. The session was created successfully; the payment page initialization then failed **inside Stripe**:
+
+- `POST https://api.stripe.com/v1/payment_pages/cs_live_a0lrof.../init` → **403**
+- Response body: `{"error":{"message":"We're sorry, but we're unable to serve your request.","type":"invalid_request_error"}}`
+- Request body contained:
+  - `key=pk_live_...` — a **live** publishable key; it matches the live session/account (not a test key)
+  - `elements_session_client[elements_init_source]=custom_checkout` — the site is genuinely using Elements, not hosted Checkout
+  - `browser_locale=ar`
+  - `browser_timezone=America/Chicago` — the VPN exit is **US**, not UAE
+- `GET https://api.stripe.com/v1/charges` returned a normal `401` (API reachable), so this is **not** a general connectivity failure. It is Stripe's payment-page/risk layer rejecting the init.
+
+**Interpretation:** the code, key, and session are correct; Stripe is blocking the payment-page init for the audit environment (US VPN/data-center IP, US timezone against a UAE live account). This is also why the `stripe:smoke` alone is insufficient: it creates the session but never initializes the client payment page. The operator must test from a **UAE** VPN exit or a real UAE device, and must check the Stripe account status (a live restriction can produce the same generic 403). Do **not** spoof the timezone/locale to bypass Stripe risk controls; use a legitimate UAE environment or the customer's device.
+
 **Bottom line:** the **Stripe server contract** is now consistent with the documentation and the live smoke. The **client-side contract** is consistent after F1/F2. The **live card, 3DS, decline, idempotency and recovery scenarios are BLOCKED in this environment** and must be executed by the operator on a UAE device/test account. The system is not declared 100% until those tests produce evidence.
 
 ---
@@ -174,7 +189,7 @@ Legend: **EXECUTED** = run here with evidence; **STATIC** = code/query verified,
 
 | Scenario | Steps | Expected | Status / evidence |
 |---|---|---|---|
-| **A. Happy path (test or live small)** | Add item → checkout → Elements card 4242 (test) / real card (live) → confirm | Session `complete`/`paid`; webhook 200; order created; email; CAPI Purchase | **BLOCKED for live** (no card/keys/device). STATIC: live smoke created an Elements session, returned `client_secret`, `card, link`, correct webhook events. **The real Elements payment has not been executed.** |
+| **A. Happy path (test or live small)** | Add item → checkout → Elements card 4242 (test) / real card (live) → confirm | Session `complete`/`paid`; webhook 200; order created; email; CAPI Purchase | **BLOCKED for live** (no card/keys/device). STATIC: live smoke created an Elements session, returned `client_secret`, `card, link`, correct webhook events. **Live client probe from a US VPN reached the payment step but Stripe returned 403 on `payment_pages/init` with the correct live key/session** (see §0); retry from a UAE exit/device. **The real Elements payment has not been executed.** |
 | **B. Declined card** | Test card `4000 0000 0000 0002` | `confirm` returns error; no order; cart remains; no webhook `succeeded` | **BLOCKED** (test mode not configured here). Code path: `confirm` error shown; session stays open. |
 | **C. 3D Secure** | Test card `4000 0025 0000 3155` | 3DS challenge → redirect/return_url → callback finalizes; webhook `succeeded` | **BLOCKED**. Our flow uses Checkout Elements `confirm`, not `confirmCardPayment`; `return_url` is set. |
 | **D. Webhook idempotency** | Deliver the same `payment_intent.succeeded` twice | Second is a duplicate; one order; one email | **PARTIAL**: normalizer/signature unit test passes; `ops.webhook_event` unique code verified. Live duplicate delivery **BLOCKED** (CLI/DB). |
@@ -287,6 +302,7 @@ Expected:
    Must be `1`.
 3. **Stripe webhook signing secret matches the live endpoint.** The code reads `STRIPE_WEBHOOK_SECRET`; a mismatch means every event is rejected (400). Prove with a signed curl/CLI delivery, not by eyeballing.
 4. **Apple Pay domain registration** (only if Apple Pay is required): Stripe Dashboard → Payment method domains + `/.well-known/apple-developer-merchantid-domain-association`. Card payments do not need it.
+5. **Payment-page init from a UAE environment**: the live client probe from a US VPN got a generic Stripe 403 while carrying the correct live key and Elements session. Before concluding anything about the code, retry from a UAE VPN exit or the customer's UAE device, and check Stripe Dashboard → Account status. A live account restriction can produce the same 403; the smoke cannot detect it.
 
 ### Warnings / latent issues
 
