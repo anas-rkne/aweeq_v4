@@ -84,6 +84,11 @@ export default async function ProductDetailPage({
     }))
     .filter((group) => group.notes.length > 0)
 
+  const ingredientItems = (product.ingredients ?? "")
+    .split(/[،,]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+
   const currencyCode =
     product.default_variant?.price?.currency_code ??
     product.variants[0]?.price?.currency_code ??
@@ -196,6 +201,27 @@ export default async function ProductDetailPage({
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* ===== ingredients ===== */}
+      {ingredientItems.length > 0 && (
+        <section className="px-5 pb-16 md:px-10 md:pb-20 lg:px-16">
+          <div className="mx-auto max-w-5xl border-t border-sand/10 pt-10 md:pt-12">
+            <p className="font-primary text-small tracking-[0.18em] text-gold/80">
+              {t("ingredients")}
+            </p>
+            <ul className="mt-6 flex flex-wrap gap-x-3 gap-y-3" aria-label={t("ingredients")}>
+              {ingredientItems.map((item) => (
+                <li
+                  key={item}
+                  className="rounded-full border border-sand/12 bg-[var(--store-surface)] px-4 py-2 font-primary text-small text-sand/75"
+                >
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       )}
