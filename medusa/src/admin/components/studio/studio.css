@@ -1,0 +1,41 @@
+.studio-root,
+.studio-portal {
+  font-family: "Segoe UI", "Noto Sans Arabic", "Geeza Pro", Tahoma, sans-serif;
+}
+
+.studio-root {
+  line-height: 1.7;
+}
+
+.studio-root :where(p),
+.studio-portal :where(p) {
+  line-height: 1.75;
+}
+
+.studio-root :where(h1, h2, h3, h4),
+.studio-portal :where(h1, h2, h3, h4) {
+  line-height: 1.35;
+}
+
+.studio-root :where(input, textarea, select, button),
+.studio-portal :where(input, textarea, select, button) {
+  font-family: inherit;
+}
+
+.studio-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.studio-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-root *,
+  .studio-portal * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

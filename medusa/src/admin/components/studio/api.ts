@@ -1,16 +1,47 @@
+import { StudioApiError } from "./lib/errors"
+
+async function readErrorMessage(response: Response, fallback: string) {
+  const body = await response.json().catch(() => null)
+  const message =
+    body && typeof body === "object" && typeof body.message === "string"
+      ? body.message
+      : null
+  return message || fallback
+}
+
 export async function studioFetch<T = any>(
   path: string,
   options?: RequestInit
 ): Promise<T> {
-  const response = await fetch(path, {
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  })
+  const headers = new Headers(options?.headers)
+  if (options?.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json")
+  }
+
+  let response: Response
+  try {
+    response = await fetch(path, {
+      credentials: "include",
+      ...options,
+      headers,
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error
+    }
+    throw new TypeError("Failed to fetch")
+  }
 
   if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new Error(body?.message ?? `Request failed (${response.status})`)
+    const message = await readErrorMessage(
+      response,
+      `Request failed (${response.status})`
+    )
+    throw new StudioApiError(message, response.status)
+  }
+
+  if (response.status === 204) {
+    return undefined as T
   }
 
   return response.json() as Promise<T>
@@ -24,15 +55,26 @@ export async function studioUpload<T = any>(
   path: string,
   formData: FormData
 ): Promise<T> {
-  const response = await fetch(path, {
-    method: "POST",
-    credentials: "include",
-    body: formData,
-  })
+  let response: Response
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error
+    }
+    throw new TypeError("Failed to fetch")
+  }
 
   if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new Error(body?.message ?? `Upload failed (${response.status})`)
+    const message = await readErrorMessage(
+      response,
+      `Upload failed (${response.status})`
+    )
+    throw new StudioApiError(message, response.status)
   }
 
   return response.json() as Promise<T>
@@ -58,72 +100,79 @@ export const studioStyles = {
     padding: "8px 10px",
     border: "1px solid #d1d5db",
     borderRadius: "6px",
-    fontSize: "14px",
-    marginBottom: "10px",
+    fontSize: 14,
     boxSizing: "border-box" as const,
+    background: "#ffffff",
+    color: "#111827",
   },
   textarea: {
     width: "100%",
     padding: "8px 10px",
     border: "1px solid #d1d5db",
     borderRadius: "6px",
-    fontSize: "14px",
-    marginBottom: "10px",
+    fontSize: 14,
+    minHeight: 88,
     boxSizing: "border-box" as const,
-    minHeight: "80px",
-  },
-  button: {
-    padding: "8px 14px",
-    border: "none",
-    borderRadius: "6px",
-    background: "#1c64f2",
-    color: "white",
-    cursor: "pointer",
-    fontSize: "14px",
-  },
-  buttonGreen: {
-    padding: "8px 14px",
-    border: "none",
-    borderRadius: "6px",
-    background: "#059669",
-    color: "white",
-    cursor: "pointer",
-    fontSize: "14px",
-  },
-  buttonGray: {
-    padding: "8px 14px",
-    border: "1px solid #d1d5db",
-    borderRadius: "6px",
-    background: "#f9fafb",
-    color: "#374151",
-    cursor: "pointer",
-    fontSize: "14px",
+    background: "#ffffff",
+    color: "#111827",
+    fontFamily: "inherit",
   },
   label: {
     display: "block",
-    fontSize: "13px",
-    fontWeight: 600,
-    marginBottom: "4px",
-    color: "#374151",
+    fontSize: 12,
+    color: "#4b5563",
+    marginBottom: 4,
   },
   card: {
     border: "1px solid #e5e7eb",
-    borderRadius: "8px",
-    padding: "16px",
-    marginBottom: "16px",
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 16,
+    background: "#ffffff",
+  },
+  button: {
+    padding: "8px 14px",
+    borderRadius: 6,
+    border: "1px solid #1c64f2",
+    background: "#1c64f2",
+    color: "#ffffff",
+    cursor: "pointer",
+    fontSize: 14,
+  },
+  buttonGray: {
+    padding: "8px 14px",
+    borderRadius: 6,
+    border: "1px solid #d1d5db",
+    background: "#ffffff",
+    color: "#111827",
+    cursor: "pointer",
+    fontSize: 14,
+  },
+  buttonGreen: {
+    padding: "8px 14px",
+    borderRadius: 6,
+    border: "1px solid #059669",
+    background: "#059669",
+    color: "#ffffff",
+    cursor: "pointer",
+    fontSize: 14,
   },
   error: {
-    background: "#fde8e8",
+    border: "1px solid #fca5a5",
+    background: "#fef2f2",
     color: "#9b1c1c",
     padding: "10px 12px",
-    borderRadius: "6px",
-    marginBottom: "16px",
+    borderRadius: 6,
+    marginBottom: 12,
+    fontSize: 14,
   },
   success: {
-    background: "#def7ec",
-    color: "#03543f",
+    border: "1px solid #6ee7b7",
+    background: "#ecfdf5",
+    color: "#065f46",
     padding: "10px 12px",
-    borderRadius: "6px",
-    marginBottom: "16px",
+    borderRadius: 6,
+    marginBottom: 12,
+    fontSize: 14,
   },
-} as const
+}
