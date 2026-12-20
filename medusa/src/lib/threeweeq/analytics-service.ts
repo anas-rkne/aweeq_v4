@@ -308,21 +308,11 @@ paid_order_ids AS (
    AND p.deleted_at IS NULL
   WHERE opc.deleted_at IS NULL
     AND p.captured_at IS NOT NULL
-  UNION
-  SELECT DISTINCT p.order_id AS order_id
-  FROM payment p
-  WHERE p.deleted_at IS NULL
-    AND p.captured_at IS NOT NULL
-    AND p.order_id IS NOT NULL
 )`
 
 const CUSTOMER_KEY_SQL = `COALESCE(
   NULLIF(o.customer_id, ''),
-  CASE
-    WHEN NULLIF(TRIM(o.email), '') IS NOT NULL
-      THEN 'email:' || lower(TRIM(o.email))
-    ELSE 'order:' || o.id
-  END
+  'order:' || o.id
 )`
 
 const PAID_ORDERS_CTE = `
@@ -342,19 +332,12 @@ paid_order_ids AS (
    AND p.deleted_at IS NULL
   WHERE opc.deleted_at IS NULL
     AND p.captured_at IS NOT NULL
-  UNION
-  SELECT DISTINCT p.order_id AS order_id
-  FROM payment p
-  WHERE p.deleted_at IS NULL
-    AND p.captured_at IS NOT NULL
-    AND p.order_id IS NOT NULL
 ),
 paid_orders AS (
   SELECT
     o.id,
     o.display_id,
     o.customer_id,
-    o.email,
     o.created_at,
     o.version,
     o.status,
@@ -391,25 +374,6 @@ refund_rows AS (
     AND r.status <> 'failed'
   ORDER BY r.id, r.created_at DESC
 )`
-
-function isPaidOrderCondition(alias: string) {
-  return `EXISTS (
-    SELECT 1
-    FROM order_payment_collection opc
-    JOIN payment p
-      ON p.payment_collection_id = opc.payment_collection_id
-     AND p.deleted_at IS NULL
-    WHERE opc.order_id = ${alias}.id
-      AND opc.deleted_at IS NULL
-      AND p.captured_at IS NOT NULL
-  ) OR EXISTS (
-    SELECT 1
-    FROM payment p
-    WHERE p.order_id = ${alias}.id
-      AND p.deleted_at IS NULL
-      AND p.captured_at IS NOT NULL
-  )`
-}
 
 const EMIRATE_LABELS: Record<string, string> = {
   dubai: "دبي",
@@ -1406,7 +1370,7 @@ export class CatalogAnalyticsService {
         SELECT
           customer_key,
           MAX(customer_id) AS customer_id,
-          MAX(email) AS email,
+          (ARRAY_AGG(shipping_address_id ORDER BY created_at DESC))[1] AS address_id,
           COUNT(*) AS orders_count,
           SUM(total) AS total_spent,
           MAX(created_at) AS last_order_at
@@ -1418,15 +1382,19 @@ export class CatalogAnalyticsService {
         pc.customer_id,
         COALESCE(
           NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), ''),
-          NULLIF(TRIM(pc.email), '')
+          NULLIF(TRIM(CONCAT_WS(' ', oa.first_name, oa.last_name)), ''),
+          NULLIF(TRIM(c.email), ''),
+          NULLIF(TRIM(c.phone), '')
         ) AS name,
-        COALESCE(NULLIF(TRIM(pc.email), ''), NULLIF(TRIM(c.email), '')) AS email,
+        NULLIF(TRIM(c.email), '') AS email,
         pc.orders_count,
         pc.total_spent,
         pc.last_order_at
       FROM period_customers pc
       LEFT JOIN customer c
         ON c.id = pc.customer_id AND c.deleted_at IS NULL
+      LEFT JOIN order_address oa
+        ON oa.id = pc.address_id
       ORDER BY pc.total_spent DESC, pc.orders_count DESC
       LIMIT $3
     `
