@@ -1,5 +1,6 @@
 import type { MedusaRequest } from "@medusajs/framework/http"
 import { CatalogAdminService } from "./admin-service"
+import { CatalogAnalyticsService } from "./analytics-service"
 
 /**
  * Every `/admin/*` route is behind Medusa's admin authentication middleware, so
@@ -15,4 +16,8 @@ export function getActorId(req: MedusaRequest): string | null {
 
 export function catalogAdminService(req: MedusaRequest) {
   return new CatalogAdminService(req.scope, getActorId(req))
+}
+
+export function catalogAnalyticsService(req: MedusaRequest) {
+  return new CatalogAnalyticsService(req.scope)
 }

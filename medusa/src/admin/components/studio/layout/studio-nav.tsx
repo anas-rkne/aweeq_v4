@@ -1,13 +1,14 @@
 import { NavLink } from "react-router-dom"
 import { clx } from "@medusajs/ui"
 
-const NAV_ITEMS = [
+const NAV_ITEMS: Array<{ to: string; label: string; end?: boolean }> = [
+  { to: "/catalog", label: "نظرة عامة", end: true },
   { to: "/catalog/products", label: "المنتجات" },
   { to: "/catalog/collections", label: "المجموعات" },
   { to: "/catalog/civilizations", label: "الحضارات" },
   { to: "/catalog/product-types", label: "الأنواع" },
   { to: "/catalog/topex-orders", label: "توبكس" },
-] as const
+]
 
 export function StudioNav() {
   return (
@@ -19,6 +20,7 @@ export function StudioNav() {
         <NavLink
           key={item.to}
           to={item.to}
+          end={item.end}
           className={({ isActive }) =>
             clx(
               "inline-flex shrink-0 items-center rounded-md border px-3 py-2 text-sm leading-6 outline-none transition-colors focus-visible:shadow-borders-interactive-with-focus",

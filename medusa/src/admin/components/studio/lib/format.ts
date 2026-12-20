@@ -64,3 +64,44 @@ export function formatAmountInput(value: string): string {
   if (!Number.isFinite(amount)) return ""
   return numberFormatter.format(amount)
 }
+
+const percentFormatter = new Intl.NumberFormat("ar-AE", {
+  numberingSystem: "latn",
+  maximumFractionDigits: 1,
+})
+
+export function formatPercent(
+  value: number | string | null | undefined,
+  digits = 1
+): string {
+  const amount = Number(value)
+  if (!Number.isFinite(amount)) return "—"
+  return `${new Intl.NumberFormat("ar-AE", {
+    numberingSystem: "latn",
+    maximumFractionDigits: digits,
+  }).format(amount)}%`
+}
+
+export function formatSignedPercent(
+  value: number | null | undefined
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "—"
+  }
+  const sign = value > 0 ? "+" : ""
+  return `${sign}${percentFormatter.format(value)}%`
+}
+
+const timeFormatter = new Intl.DateTimeFormat("ar-AE-u-ca-gregory-nu-latn", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Asia/Dubai",
+})
+
+export function formatTime(
+  value: string | number | Date | null | undefined
+): string {
+  const date = toDate(value)
+  return date ? timeFormatter.format(date) : "—"
+}

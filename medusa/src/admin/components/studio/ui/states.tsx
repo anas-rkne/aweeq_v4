@@ -1,6 +1,7 @@
 import { NoRecords, NoResults } from "@medusajs/dashboard/components"
 import { Alert, Button, Skeleton, Text, clx } from "@medusajs/ui"
 import type { ReactNode } from "react"
+import { toArabicError } from "../lib/errors"
 
 export function LoadingRegion({
   children,
@@ -248,6 +249,29 @@ export function SectionError({
     <ErrorState
       message={error.message}
       details={error.details}
+      onRetry={onRetry}
+      className={className}
+    />
+  )
+}
+
+export function QueryError({
+  error,
+  title,
+  onRetry,
+  className,
+}: {
+  error: unknown
+  title?: string
+  onRetry?: () => void
+  className?: string
+}) {
+  const info = toArabicError(error)
+  return (
+    <ErrorState
+      title={title}
+      message={info.message}
+      details={info.details}
       onRetry={onRetry}
       className={className}
     />

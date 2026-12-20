@@ -156,6 +156,51 @@ export function productNoun(count: number): string {
   return `${count} منتجاً`
 }
 
+export function paymentStatusMeta(status?: string | null): StatusMeta {
+  switch (status) {
+    case "paid":
+      return { label: "مدفوع", tone: "green", known: true }
+    case "pending":
+      return { label: "قيد الانتظار", tone: "orange", known: true }
+    case "canceled":
+      return { label: "ملغى", tone: "red", known: true }
+    case "refunded":
+      return { label: "مرتجع", tone: "blue", known: true }
+    default:
+      return unknown(status)
+  }
+}
+
+export function fulfillmentStatusMeta(status?: string | null): StatusMeta {
+  switch (status) {
+    case "unfulfilled":
+      return { label: "بانتظار الشحن", tone: "grey", known: true }
+    case "fulfilled":
+      return { label: "تم التجهيز", tone: "blue", known: true }
+    case "shipped":
+      return { label: "مشحون", tone: "green", known: true }
+    default:
+      return unknown(status)
+  }
+}
+
+export function stockHealthMeta(status?: string | null): StatusMeta {
+  switch (status) {
+    case "out":
+      return { label: "نفدت الكمية", tone: "red", known: true }
+    case "last":
+      return { label: "آخر قطعة", tone: "orange", known: true }
+    case "low":
+      return { label: "مخزون منخفض", tone: "orange", known: true }
+    case "ok":
+      return { label: "متوفر", tone: "green", known: true }
+    case "untracked":
+      return { label: "غير متتبع", tone: "grey", known: true }
+    default:
+      return { label: "غير معروف", tone: "grey", known: true }
+  }
+}
+
 export function variantStockMeta(variant: {
   manage_inventory?: boolean | null
   stock_quantity?: number | null

@@ -119,6 +119,20 @@ export function translateServerMessage(raw: string): string | null {
     "code is required": "الرمز مطلوب.",
     "variant_id is required": "معرّف المتغير مطلوب.",
     "Could not update the Variant": "تعذّر تحديث المتغير.",
+    "from and to must be provided together":
+      "يجب تحديد تاريخ البداية والنهاية معاً.",
+    "from must be a valid date in YYYY-MM-DD format":
+      "تاريخ البداية غير صالح.",
+    "to must be a valid date in YYYY-MM-DD format":
+      "تاريخ النهاية غير صالح.",
+    "from must be on or before to":
+      "تاريخ البداية يجب أن يسبق تاريخ النهاية أو يساويه.",
+    "date range cannot exceed 366 days":
+      "الفترة الزمنية لا يمكن أن تتجاوز 366 يوماً.",
+    "granularity must be one of: auto, hour, day, week, month":
+      "قيمة التجميع الزمني غير صالحة.",
+    "limit must be an integer between 1 and 20":
+      "الحد الأقصى للنتائج يجب أن يكون بين 1 و 20.",
   }
 
   return exact[message] ?? null
