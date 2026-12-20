@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Form } from "@medusajs/dashboard/components"
 import { Spinner, XMark } from "@medusajs/icons"
 import {
   Button,
@@ -195,11 +196,12 @@ export function ProductCreateModal({
             if (pending) event.preventDefault()
           }}
         >
-          <form
-            onSubmit={onSubmit}
-            noValidate
-            className="flex min-h-0 flex-1 flex-col"
-          >
+          <Form {...form}>
+            <form
+              onSubmit={onSubmit}
+              noValidate
+              className="flex min-h-0 flex-1 flex-col"
+            >
             <div className="border-ui-border-base flex items-start justify-between gap-4 border-b px-4 py-3 md:px-6">
               <div className="flex min-w-0 flex-col gap-1">
                 <FocusModal.Title className="text-base font-medium text-ui-fg-base">
@@ -402,7 +404,8 @@ export function ProductCreateModal({
                 {pending ? "جارٍ إنشاء المنتج…" : "إنشاء المنتج"}
               </Button>
             </FocusModal.Footer>
-          </form>
+            </form>
+          </Form>
         </FocusModal.Content>
       </FocusModal>
 
